@@ -38,7 +38,7 @@ header button{padding:6px 10px;font-size:.88rem}
 .groq{background:var(--bbg)}.groq b{color:var(--b)}
 .voce{background:var(--v);color:var(--vt);margin-left:auto}
 #bar{display:flex;gap:8px;align-items:center;padding:6px 14px;font-size:.88rem;color:var(--mut);min-height:34px}
-#bar span{flex:1}#bar.err{color:var(--err)}
+#bar span{flex:1;min-width:0;overflow-wrap:anywhere}#bar.err{color:var(--err)}
 #bar button{padding:6px 12px;color:var(--ink)}
 form.say{display:flex;gap:8px;align-items:flex-end;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
 #say{flex:1;min-width:0;margin:0;max-height:120px;resize:none;background:var(--bg)}
@@ -198,12 +198,12 @@ async function post(who, url, headers, body, signal){
     const detail = (await r.json().catch(() => ({}))).error?.message || '';
     if ([429, 500, 503].includes(r.status) && attempt < 2) {
       const s = Math.min(Number(r.headers.get('retry-after')) || 15 * (attempt + 1), 60);
-      if (!signal.aborted) status(`${NAMES[who]} está no limite ou ocupado. Nova tentativa em ${Math.ceil(s)} s.`);
+      if (!signal.aborted) status(`${NAMES[who]}: ${r.status === 429 ? 'limite gratuito atingido' : 'servidor ocupado'} (erro ${r.status}). Nova tentativa em ${Math.ceil(s)} s. ${detail.slice(0, 300)}`);
       await new Promise(ok => setTimeout(ok, s * 1000));
       continue;
     }
-    const hint = {400:'pedido recusado. Confira a chave e o modelo.', 401:'chave inválida.', 403:'chave sem permissão.', 404:'modelo não encontrado.', 429:'limite gratuito atingido.'}[r.status] || `erro ${r.status}.`;
-    throw new Error(`${NAMES[who]}: ${hint} ${detail.slice(0, 160)}`);
+    const hint = {400:'pedido recusado. Confira a chave e o modelo.', 401:'chave inválida.', 403:'chave sem permissão.', 404:'modelo não encontrado.', 429:'limite gratuito atingido.', 500:'falha no servidor.', 503:'servidor ocupado. Tente daqui a alguns minutos.'}[r.status] || `erro ${r.status}.`;
+    throw new Error(`${NAMES[who]}: ${hint} (erro ${r.status}) ${detail.slice(0, 300)}`);
   }
 }
 const ask = {
